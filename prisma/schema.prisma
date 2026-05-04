@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model clase_programada {
+  id             Int              @id @default(autoincrement())
+  dia_semana     Int
+  horario_id     Int?
+  salon_id       Int?
+  materia_id     String?
+  profesor_id    Int?
+  horario        horario?         @relation(fields: [horario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  materia        materia?         @relation(fields: [materia_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  profesor       profesor?        @relation(fields: [profesor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  salon          salon?           @relation(fields: [salon_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  clase_registro clase_registro[]
+  historico      historico[]
+}
+
+model clase_registro {
+  id                  Int               @id @default(autoincrement())
+  fecha               DateTime?         @db.Date
+  clase_programada_id Int?
+  hora_llegada        DateTime?         @db.Time(6)
+  hora_salida         DateTime?         @db.Time(6)
+  actividad           String?
+  asistencia          Int?
+  clase_programada    clase_programada? @relation(fields: [clase_programada_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model horario {
+  id               Int                @id @default(autoincrement())
+  hora_entrada     DateTime           @db.Time(6)
+  hora_salida      DateTime           @db.Time(6)
+  clase_programada clase_programada[]
+  salon_apartado   salon_apartado[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model materia {
+  id                String             @id
+  nombre            String
+  alumnos_inscritos Int
+  modalidad         String
+  clase_programada  clase_programada[]
+  salon_apartado    salon_apartado[]
+}
+
+model profesor {
+  id               Int                @id
+  nombre           String
+  paterno          String
+  materno          String
+  clase_programada clase_programada[]
+  salon_apartado   salon_apartado[]
+}
+
+model salon {
+  id               Int                @id @default(autoincrement())
+  nombre           String             @unique
+  clase_programada clase_programada[]
+  salon_apartado   salon_apartado[]
+}
+
+model salon_apartado {
+  id          Int       @id @default(autoincrement())
+  fecha       DateTime  @db.Date
+  horario_id  Int?
+  hora_llegada        DateTime?         @db.Time(6)
+  hora_salida         DateTime?         @db.Time(6) 
+  salon_id    Int?
+  profesor_id Int
+  materia_id  String
+  actividad   String?
+  alumno      Int?
+  horario     horario?  @relation(fields: [horario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  materia     materia?  @relation(fields: [materia_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  profesor    profesor? @relation(fields: [profesor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  salon       salon?    @relation(fields: [salon_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model tarea {
+  id          Int       @id @default(autoincrement())
+  tarea       String
+  estado      estado
+  descripcion String?
+  fecha_inicio       DateTime?  @db.Date
+  fecha_fin          DateTime?  @db.Date
+  usuario_id  Int
+  usuario     usuario @relation(fields: [usuario_id], references: [id])
+}
+
+model usuario {
+  id       Int    @id @default(autoincrement())
+  usuario  String @unique
+  password String
+  rol      Rol
+  tarea    tarea[]
+}
+
+model historico {
+  id                  Int              @id @default(autoincrement())
+  clase_programada_id Int
+  fecha               DateTime         @db.Date
+  actividad           String
+  alumnos_asistencia  Int
+  hora_llegada        DateTime         @db.Time(6)
+  hora_salida         DateTime         @db.Time(6)
+  clase_programada    clase_programada @relation(fields: [clase_programada_id], references: [id])
+}
+
+enum Rol {
+  ADMIN
+  USUARIO
+}
+
+enum estado{
+  pendiente
+  finalizado
+}
